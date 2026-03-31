@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Süper Oyun Portalı (5 Oyun!)</title>
+    <style>
+        /* CSS TASARIM */
+        body { background-color: #1a1a2e; color: white; font-family: 'Segoe UI', sans-serif; text-align: center; margin: 0; overflow-x: hidden; }
+        header { padding: 30px; background: #16213e; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; padding: 40px; max-width: 1200px; margin: auto; }
+        .game-card { background: #16213e; border: 3px solid #00fff2; border-radius: 15px; padding: 30px; cursor: pointer; transition: 0.3s; font-weight: bold; font-size: 1.2em; text-transform: uppercase; letter-spacing: 1px;}
+        .game-card:hover { transform: translateY(-10px); background: #e94560; border-color: white; box-shadow: 0 0 20px rgba(233, 69, 96, 0.5); }
+        #game-area { display: none; padding: 20px; }
+        #game-content { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 50vh;}
+        canvas { background: #000; border: 5px solid #fff; max-width: 100%; height: auto; box-shadow: 0 0 15px rgba(255,255,255,0.2); }
+        button.menu-btn { background: #e94560; color: white; border: none; padding: 12px 30px; font-size: 18px; border-radius: 5px; cursor: pointer; margin-top: 30px; transition: 0.2s; }
+        button.menu-btn:hover { background: white; color: #e94560; transform: scale(1.05); }
+        input.guess-input { padding: 12px; font-size: 18px; border-radius: 5px; border: 2px solid #e94560; background: #1a1a2e; color: white; width: 250px; text-align: center;}
+        .game-title {color: #00fff2; margin-bottom: 20px; text-transform: uppercase;}
+    </style>
+</head>
+<body>
+
+    <header id="main-header">
+        <h1>🎮 SÜPER OYUN PORTALI</h1>
+        <p>Oynamak istediğin macerayı seç!</p>
+    </header>
+
+    <div class="game-grid" id="lobby">
+        <div class="game-card" onclick="startFlappy()"><h3>🐤 Flappy Bird</h3></div>
+        <div class="game-card" onclick="startSnake()"><h3>🐍 Yılan Oyunu</h3></div>
+        <div class="game-card" onclick="startSpace()"><h3>🚀 Snake & Apple (Space)</h3></div>
+        <div class="game-card" onclick="startGuess()"><h3>❓ FNAF Tahmin</h3></div>
+        <div class="game-card" onclick="startReaction()"><h3>⏱️ Reaksiyon Testi</h3></div>
+    </div>
+
+    <div id="game-area">
+        <div id="game-content"></div>
+        <br>
+        <button class="menu-btn" onclick="goBack()">🏠 Ana Menüye Dön</button>
+    </div>
+
+    <script>
+        const lobby = document.getElementById('lobby');
+        const gameArea = document.getElementById('game-area');
+        const gameContent = document.getElementById('game-content');
+        const header = document.getElementById('main-header');
+        let currentGame = null;
+
+        // TEMEL FONKSİYONLAR
+        function goBack() { location.reload(); }
+        function showGameArea() { lobby.style.display = 'none'; header.style.display = 'none'; gameArea.style.display = 'block'; }
+        function createCanvas(w, h) { gameContent.innerHTML = `<canvas id="gameCanvas" width="${w}" height="${h}"></canvas>`; return document.getElementById('gameCanvas').getContext('2d'); }
+
+        // --- 1. FLAPPY BIRD ---
+        function startFlappy() {
+            showGameArea(); gameContent.innerHTML += `<h2 class="game-title">Flappy Bird</h2><p>Zıplamak için tıkla!</p>`;
+            const ctx = createCanvas(320, 480);
+            let birdY = 200, velocity = 0, gravity = 0.2, score = 0, pipes = [];
+            window.onmousedown = () => velocity = -4.5;
+
+            function game() {
+                velocity += gravity; birdY += velocity;
+                ctx.fillStyle = "#16213e"; ctx.fillRect(0,0,320,480);
+                ctx.fillStyle = "#00fff2"; ctx.fillRect(50, birdY, 20, 20); // Kuş
+                
+                if(Math.random() < 0.015) pipes.push({x:320, y:Math.random()*200+80});
+                ctx.fillStyle = "#e94560";
+                pipes.forEach((p,i)=>{
+                    p.x -= 2;
+                    ctx.fillRect(p.x, 0, 40, p.y);
+                    ctx.fillRect(p.x, p.y+100, 40, 480);
+                    if(p.x == 50) score++;
+                    if(50+20>p.x && 50<p.x+40 && (birdY<p.y || birdY+20>p.y+100) || birdY>460) { clearInterval(currentGame); alert("Oyun Bitti! Skor: "+score); goBack(); }
+                    if(p.x < -40) pipes.splice(i,1);
+                });
+                ctx.fillStyle="white"; ctx.font="20px Arial"; ctx.fillText("Skor: "+score, 10, 25);
+            }
+            currentGame = setInterval(game, 20);
+        }
+
+        // --- 2. YILAN OYUNU (SNAKE) ---
+        function startSnake() {
+            showGameArea(); gameContent.innerHTML += `<h2 class="game-title">Yılan Oyunu</h2><p>Ok tuşlarını kullan!</p>`;
+            const ctx = createCanvas(400, 400); const size = 20;
+            let snake = [{x:200, y:200}], food = {}, d = "R", score = 0, speed = 100;
+            
+            function placeFood() { food = {x: Math.floor(Math.random()*19)*20, y: Math.floor(Math.random()*19)*20}; }
+            window.onkeydown = (e) => {
+                if(e.key=="ArrowUp" && d!="D") d="U"; else if(e.key=="ArrowDown" && d!="U") d="D";
+                else if(e.key=="ArrowLeft" && d!="R") d="L"; else if(e.key=="ArrowRight" && d!="L") d="R";
+            };
+            placeFood();
+
+            function game() {
+                let h = {...snake[0]};
+                if(d=="U") h.y-=size; else if(d=="D") h.y+=size; else if(d=="L") h.x-=size; else if(d=="R") h.x+=size;
+                
+                if(h.x<0 || h.x>=400 || h.y<0 || h.y>=400 || snake.some(s=>s.x==h.x && s.y==h.y)) { clearInterval(currentGame); alert("Bitti! Skor: "+score); goBack(); }
+                snake.unshift(h);
+                if(h.x==food.x && h.y==food.y) { score++; placeFood(); } else snake.pop();
+
+                ctx.fillStyle="#0a0a0a"; ctx.fillRect(0,0,400,400);
+                ctx.fillStyle="#00fff2"; snake.forEach(s=>ctx.fillRect(s.x,s.y,size-1,size-1));
+                ctx.fillStyle="#e94560"; ctx.fillRect(food.x,food.y,size-1,size-1);
+            }
+            currentGame = setInterval(game, speed);
+        }
+
+        // --- 3. SPACE INVADERS MİNİ (Snake & Apple) ---
+        function startSpace() {
+            showGameArea(); gameContent.innerHTML += `<h2 class="game-title">Snake & Apple (Space)</h2><p>Yön tuşlarıyla kaç, Space ile vur!</p>`;
+            const ctx = createCanvas(400, 400);
+            let p = {x:180, y:360}, bullets = [], enemies = [], score=0;
+
+            window.onkeydown = (e) => {
+                if(e.key=="ArrowLeft" && p.x>0) p.x-=20; else if(e.key=="ArrowRight" && p.x<360) p.x+=20;
+                else if(e.key=="Space" || e.code=="Space") bullets.push({x:p.x+8, y:p.y});
+            };
+
+            function game() {
+                ctx.fillStyle="#000"; ctx.fillRect(0,0,400,400);
+                ctx.fillStyle="#00fff2"; ctx.fillRect(p.x, p.y, 40, 20); // Oyuncu
+
+                if(Math.random()<0.02) enemies.push({x:Math.random()*360, y:0});
+                
+                ctx.fillStyle="#e94560";
+                enemies.forEach((e,i)=>{ e.y+=2; ctx.fillRect(e.x, e.y, 40, 20); if(e.y>380){clearInterval(currentGame); alert("Kaybettin! Skor: "+score); goBack();} });
+                ctx.fillStyle="#fff";
+                bullets.forEach((b,bi)=>{
+                    b.y-=5; ctx.fillRect(b.x, b.y, 4, 10);
+                    enemies.forEach((e,ei)=>{
+                        if(b.x>e.x && b.x<e.x+40 && b.y>e.y && b.y<e.y+20){ enemies.splice(ei,1); bullets.splice(bi,1); score++; }
+                    });
+                });
+                ctx.fillStyle="white"; ctx.font="18px Arial"; ctx.fillText("Skor: "+score, 10, 20);
+            }
+            currentGame = setInterval(game, 20);
+        }
+
+        // --- 4. FNAF KARAKTER TAHMİN ---
+        function startGuess() {
+            showGameArea();
+            const chars = ["Freddy", "Chica", "Bonnie", "Foxy", "Mangle", "Springtrap"];
+            let t = chars[Math.floor(Math.random()*chars.length)];
+            gameContent.innerHTML = `
+                <h2 class="game-title">FNAF Tahmin</h2>
+                <h3>Bu kim? "${t[0].toUpperCase()}${t.slice(1).replace(/./g, '_ ')}"</h3>
+                <p>(${t.length} harfli)</p>
+                <input type="text" id="guessInp" class="guess-input" placeholder="Kim bu?">
+                <br>
+                <button class="menu-btn" onclick="checkGuess('${t}')">Tahmin Et</button>
+                <h3 id="res"></h3>`;
+        }
+        function checkGuess(t) {
+            const v = document.getElementById('guessInp').value; const r = document.getElementById('res');
+            if(v.toLowerCase() === t.toLowerCase()) { r.innerText="Doğru! 🎉"; r.style.color="lime"; } else { r.innerText="Yanlış! 💀 Jumpscare!"; r.style.color="red"; }
+        }
+
+        // --- 5. REAKSİYON TESTİ ---
+        function startReaction() {
+            showGameArea(); gameContent.innerHTML += `<h2 class="game-title">Reaksiyon Testi</h2>`;
+            gameContent.innerHTML += `<div id="box" style="width:200px; height:200px; background:red; border-radius:10px; cursor:pointer; margin-top:20px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:1.2em;">BEKLE...</div>`;
+            const box = document.getElementById('box');
+            let start, waiting = false;
+
+            function turnGreen() { box.style.background = "lime"; box.innerText = "TIKLA!"; start = new Date().getTime(); waiting = true; }
+            setTimeout(turnGreen, Math.random()*3000+2000);
+
+            box.onclick = () => {
+                if(waiting){
+                    let diff = new Date().getTime() - start;
+                    box.style.background = "white"; box.style.color = "black";
+                    box.innerText = diff + " ms";
+                    waiting = false;
+                } else { alert("Çok erken! Tekrar dene."); startReaction(); }
+            };
+        }
+    </script>
+</body>
+</html>
